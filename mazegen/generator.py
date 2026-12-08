@@ -2,47 +2,76 @@
 
 from random import Random
 
-from mazegen.grid import EAST, NORTH, SOUTH, WEST, create_grid, open_passage
+from mazegen.grid import (
+    EAST,
+    NORTH,
+    SOUTH,
+    WEST,
+    create_grid,
+    in_bounds,
+    open_passage,
+)
+
+from .pattern import place_pattern
 
 
 class MazeGenerator:
-    """Keep the maze parameters and its grid of walls.
+    """Build a maze with the given dimensions, endpoints and seed.
 
-    width and height are the number of columns and rows.
-    Pass an integer seed to repeat the same maze.
+    Read the walls in grid[y][x] and the closed 42 cells in pattern_cells.
     """
 
     def __init__(
         self,
         width: int,
         height: int,
-        seed: int | None = None
+        seed: int | None = None,
+        *,
+        entry: tuple[int, int] = (0, 0),
+        exit: tuple[int, int] | None = None
     ) -> None:
         """Create a closed grid with the given dimensions and seed.
 
-        Raise ValueError if width or height is zero or negative.
-        No passages are opened until generate() is called.
+        Entry defaults to the top-left, and exit to the bottom-right.
+        Raise ValueError for non-positive dimensions or if the endpoints
+        are outside the grid or equal. Passages are opened by generate().
         """
         self.width: int = width
         self.height: int = height
         self.seed: int | None = seed
         self.grid: list[list[int]] = create_grid(width, height)
+        if exit is None:
+            exit = (width - 1, height - 1)
+        self.entry: tuple[int, int] = entry
+        self.exit: tuple[int, int] = exit
+        self.pattern_cells: set[tuple[int, int]] = set()
+        self._validate_endpoints(self.grid)
 
     def generate(self) -> None:
-        """Generate a perfect maze from (0, 0), replacing the current grid.
+        """Generate a perfect maze from the entry, leaving the 42 closed.
 
-        Start with fresh walls, visited cells and random state each time.
-        The same integer seed repeats the maze; None leaves it unfixed.
-        Store the result in self.grid and return nothing.
+        The same settings and integer seed reproduce the maze. On success,
+        grid and pattern_cells are replaced. If the maze is too small
+        for the 42, pattern_cells is empty. If the 42 covers an endpoint,
+        raise ValueError.
         """
-        self.grid = create_grid(self.width, self.height)
+        grid = create_grid(self.width, self.height)
+        self._validate_endpoints(grid)
+        pattern_cells = place_pattern(self.width, self.height)
+        if self.entry in pattern_cells:
+            raise ValueError(f"Entry {self.entry} overlaps the 42 pattern.")
+        if self.exit in pattern_cells:
+            raise ValueError(f"Exit {self.exit} overlaps the 42 pattern.")
+
         rng = Random(self.seed)
-        visited: set[tuple[int, int]] = {(0, 0)}
-        stack: list[tuple[int, int]] = [(0, 0)]
+        visited: set[tuple[int, int]] = {self.entry}
+        stack: list[tuple[int, int]] = [self.entry]
 
         while stack:
             x, y = stack[-1]
-            neighbours = self._get_unvisited_neighbours(x, y, visited)
+            neighbours = self._get_unvisited_neighbours(
+                x, y, visited, pattern_cells
+            )
 
             if not neighbours:
                 stack.pop()
@@ -59,30 +88,42 @@ class MazeGenerator:
             else:
                 direction = WEST
 
-            open_passage(self.grid, x, y, direction)
+            open_passage(grid, x, y, direction)
             visited.add((nx, ny))
             stack.append((nx, ny))
+
+        self.grid = grid
+        self.pattern_cells = pattern_cells
+
+    def _validate_endpoints(self, grid: list[list[int]]) -> None:
+        """Raise ValueError unless entry and exit are distinct grid cells."""
+        entry_x, entry_y = self.entry
+        if not in_bounds(grid, entry_x, entry_y):
+            raise ValueError(f"Entry {self.entry} is outside the maze.")
+        exit_x, exit_y = self.exit
+        if not in_bounds(grid, exit_x, exit_y):
+            raise ValueError(f"Exit {self.exit} is outside the maze.")
+        if self.entry == self.exit:
+            raise ValueError("Entry and exit must be different.")
 
     def _get_unvisited_neighbours(
         self,
         x: int,
         y: int,
-        visited: set[tuple[int, int]]
+        visited: set[tuple[int, int]],
+        pattern_cells: set[tuple[int, int]]
     ) -> list[tuple[int, int]]:
-        """Return unvisited neighbours of (x, y) inside the grid.
+        """Find neighbours of (x, y) that the DFS can still visit.
 
-        visited contains the coordinates already reached by DFS.
-        Check north, east, south and west in that order.
+        Check north, east, south and west. Skip visited cells and the 42.
         """
         neighbours: list[tuple[int, int]] = []
 
-        if y > 0 and (x, y - 1) not in visited:
-            neighbours.append((x, y - 1))
-        if x + 1 < self.width and (x + 1, y) not in visited:
-            neighbours.append((x + 1, y))
-        if y + 1 < self.height and (x, y + 1) not in visited:
-            neighbours.append((x, y + 1))
-        if x > 0 and (x - 1, y) not in visited:
-            neighbours.append((x - 1, y))
+        for cell in ((x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y)):
+            nx, ny = cell
+            if not (0 <= nx < self.width and 0 <= ny < self.height):
+                continue
+            if cell not in visited and cell not in pattern_cells:
+                neighbours.append(cell)
 
         return neighbours
