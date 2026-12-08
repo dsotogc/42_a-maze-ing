@@ -13,6 +13,7 @@ from mazegen.grid import (
 )
 
 from .pattern import place_pattern
+from .solver import find_shortest_path
 
 
 class MazeGenerator:
@@ -94,6 +95,15 @@ class MazeGenerator:
 
         self.grid = grid
         self.pattern_cells = pattern_cells
+
+    def solve(self) -> str:
+        """Find a shortest path from entry to exit using the current walls.
+
+        Return its moves as a string of N, E, S and W. Raise ValueError if
+        entry or exit is invalid or there is no path between them.
+        """
+        self._validate_endpoints(self.grid)
+        return find_shortest_path(self.grid, self.entry, self.exit)
 
     def _validate_endpoints(self, grid: list[list[int]]) -> None:
         """Raise ValueError unless entry and exit are distinct grid cells."""
