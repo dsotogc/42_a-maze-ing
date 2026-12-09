@@ -13,21 +13,30 @@ _PATTERN_WIDTH: int = len(_PATTERN[0])
 _PATTERN_HEIGHT: int = len(_PATTERN)
 
 
-def place_pattern(width: int, height: int) -> set[tuple[int, int]]:
+def place_pattern(
+    width: int,
+    height: int,
+    reserved_cells: set[tuple[int, int]] | None = None
+) -> set[tuple[int, int]]:
     """Place the 42 as close to the centre as possible.
 
-    Return its closed cells, or an empty set if every spot cuts off a corridor.
+    Keep reserved cells free. Return an empty set if no position works.
     """
     max_left = width - _PATTERN_WIDTH
     max_top = height - _PATTERN_HEIGHT
     if max_left < 0 or max_top < 0:
         return set()
+    if reserved_cells is None:
+        reserved_cells = set()
 
     centre_left = width // 2 - _PATTERN_WIDTH // 2
     centre_top = height // 2 - _PATTERN_HEIGHT // 2
     pattern = _pattern_at(centre_left, centre_top)
-    if _leaves_connected_area(width, height, centre_left, centre_top, pattern):
-        return pattern
+    if not pattern.intersection(reserved_cells):
+        if _leaves_connected_area(
+            width, height, centre_left, centre_top, pattern
+        ):
+            return pattern
 
     best_pattern: set[tuple[int, int]] = set()
     best_distance: int | None = None
@@ -37,6 +46,8 @@ def place_pattern(width: int, height: int) -> set[tuple[int, int]]:
             if best_distance is not None and distance >= best_distance:
                 continue
             pattern = _pattern_at(left, top)
+            if pattern.intersection(reserved_cells):
+                continue
             if _leaves_connected_area(width, height, left, top, pattern):
                 best_pattern = pattern
                 best_distance = distance
