@@ -1,4 +1,4 @@
-.PHONY: lint lint-strict
+.PHONY: lint lint-strict install clean
 
 lint:
 	flake8 .
@@ -7,3 +7,10 @@ lint:
 lint-strict:
 	flake8 .
 	mypy . --strict
+
+install:
+	python3 -m pip install .
+
+clean:
+	rm -rf build dist mazegen.egg-info .mypy_cache .pytest_cache __pycache__
+	find mazegen -type d -name __pycache__ -prune -exec rm -rf {} +
