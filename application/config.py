@@ -1,6 +1,7 @@
 """Read the settings for the maze application."""
 
 _REQUIRED_KEYS = ("WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE", "PERFECT")
+_MAX_DIMENSION = 1000
 
 
 class MazeConfig:
@@ -29,8 +30,8 @@ class MazeConfig:
 def read_config(path: str) -> MazeConfig:
     """Read config.txt and turn its values into maze settings."""
     values = read_config_values(path)
-    width = _parse_integer(path, "WIDTH", values["WIDTH"], positive=True)
-    height = _parse_integer(path, "HEIGHT", values["HEIGHT"], positive=True)
+    width = _parse_dimension(path, "WIDTH", values["WIDTH"])
+    height = _parse_dimension(path, "HEIGHT", values["HEIGHT"])
     entry = _parse_coordinates(path, "ENTRY", values["ENTRY"])
     exit_cell = _parse_coordinates(path, "EXIT", values["EXIT"])
     output_file, _ = values["OUTPUT_FILE"]
@@ -90,21 +91,25 @@ def read_config_values(path: str) -> dict[str, tuple[str, int]]:
     return values
 
 
-def _parse_integer(
-    path: str,
-    key: str,
-    setting: tuple[str, int],
-    positive: bool = False
-) -> int:
-    """Convert a setting to an integer, checking its sign for dimensions."""
+def _parse_integer(path: str, key: str, setting: tuple[str, int]) -> int:
+    """Convert a setting to an integer."""
     text, line_number = setting
-    location = f"{path}:{line_number}"
     try:
-        number = int(text)
+        return int(text)
     except ValueError:
-        raise ValueError(f"{location}: {key} must be an integer.") from None
-    if positive and number <= 0:
-        raise ValueError(f"{location}: {key} must be positive.")
+        raise ValueError(
+            f"{path}:{line_number}: {key} must be an integer."
+        ) from None
+
+
+def _parse_dimension(path: str, key: str, setting: tuple[str, int]) -> int:
+    """Convert WIDTH or HEIGHT to an integer between 1 and the maximum."""
+    number = _parse_integer(path, key, setting)
+    if not 1 <= number <= _MAX_DIMENSION:
+        raise ValueError(
+            f"{path}:{setting[1]}: {key} must be between 1 and "
+            f"{_MAX_DIMENSION}."
+        )
     return number
 
 
