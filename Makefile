@@ -1,15 +1,14 @@
 .PHONY: lint lint-strict install run debug clean
 
-FLAKE8_EXCLUDE = --extend-exclude=.venv,build,dist
 MYPY_EXCLUDE = --exclude '^(\.venv|build|dist)/'
 
 lint:
-	flake8 . $(FLAKE8_EXCLUDE)
+	flake8 .
 	mypy . $(MYPY_EXCLUDE) --warn-return-any --warn-unused-ignores \
 		--ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 lint-strict:
-	flake8 . $(FLAKE8_EXCLUDE)
+	flake8 .
 	mypy . $(MYPY_EXCLUDE) --strict
 
 install:
