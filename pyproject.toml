@@ -15,4 +15,4 @@ license-files = ["LICENSE.md"]
 packages = ["mazegen"]
 
 [tool.setuptools.package-data]
-mazegen = ["README.md"]
+mazegen = ["README.md", "py.typed"]
