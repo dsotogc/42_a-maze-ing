@@ -60,17 +60,17 @@ class MazeGenerator:
 
         The same settings and integer seed reproduce the maze. On success,
         grid and pattern_cells are replaced. An empty pattern_cells means
-        the 42 couldn't fit. Raise ValueError if it covers an endpoint or a
-        playable Pac-Man board cannot be made.
+        the 42 couldn't fit without covering the entry or exit. Raise
+        ValueError if a playable Pac-Man board cannot be made.
         """
         grid = create_grid(self.width, self.height)
         self._validate_endpoints(grid)
-        reserved_cells: set[tuple[int, int]] = set()
+        reserved_cells: set[tuple[int, int]] = {self.entry, self.exit}
         if not self.perfect:
             possible_loops = (self.width - 1) * (self.height - 1)
             if possible_loops < MIN_LOOPS:
                 raise ValueError("Pac-Man mode needs room for two loops.")
-            reserved_cells = {
+            reserved_cells |= {
                 (0, 0),
                 (self.width - 1, 0),
                 (0, self.height - 1),
@@ -80,10 +80,6 @@ class MazeGenerator:
         pattern_cells = place_pattern(
             self.width, self.height, reserved_cells=reserved_cells
         )
-        if self.entry in pattern_cells:
-            raise ValueError(f"Entry {self.entry} overlaps the 42 pattern.")
-        if self.exit in pattern_cells:
-            raise ValueError(f"Exit {self.exit} overlaps the 42 pattern.")
 
         rng = Random(self.seed)
         if self.perfect:
