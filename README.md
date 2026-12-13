@@ -57,15 +57,15 @@ PERFECT=False
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `WIDTH`, `HEIGHT` | Yes | Positive integers giving the number of columns and rows. |
+| `WIDTH`, `HEIGHT` | Yes | Integers from 1 to 1000 giving the number of columns and rows. |
 | `ENTRY`, `EXIT` | Yes | Two distinct cells inside the grid, each given as `x,y`. The top-left cell is `0,0`. |
 | `OUTPUT_FILE` | Yes | Where to save the maze. A relative path is resolved from the directory in which the command is run. |
 | `PERFECT` | Yes | `True` generates a maze without loops; `False` generates a Pac-Man board with alternative routes. The value is case-insensitive. |
 | `SEED` | No | An integer that reproduces the first maze with the same settings. If omitted, the first maze is random. The menu's regenerate action uses fresh randomness even if `SEED` was set. |
 
-If the `42` pattern does not fit, the program prints a message and shows the
-maze without it. If the chosen pattern overlaps the entry or exit, the program
-reports an invalid configuration.
+The `42` pattern is placed as close to the centre as possible without covering
+the entry or exit. If it does not fit, the program prints a message and shows
+the maze without it.
 
 ### Output file
 
